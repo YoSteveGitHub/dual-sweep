@@ -1,0 +1,71 @@
+<head>
+    <title>Dual Sweep</title>
+    <meta description="A satisfying and adjustable effect that highlights your RGB with two customizable crossing lines.">
+    <meta publisher="YoSteve">
+    <meta property="lineFrequency" label="Line Spawn Frequency (%)" type="number" min="25" max="400" default="100">
+    <meta property="lineSpeed" label="Line Speed (%)" type="number" min="50" max="200" default="100">
+    <meta property="rightwardLineColor" label="Rightward Line Color" type="color" min="0" max="360" default="#0676e0">
+    <meta property="leftwardLineColor" label="Leftward Line Color" type="color" min="0" max="360" default="#c70ab7">
+</head>
+<body style="margin: 0; padding: 0;">
+    <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+                
+<script>
+    const canvas = document.getElementById("exCanvas");
+    const ctx = canvas.getContext("2d");
+    const travelMs = 25000;
+    const defaultIntervalMs = 35000;
+    const pairStarts = [0];
+    let motionTimeMs = 0;
+    let lastFrameMs = 0;
+    let spawnProgress = 0;
+
+    function drawLine(x, color) {
+        ctx.save();
+        ctx.translate(x, 20);
+        ctx.rotate(3 * Math.PI / 4);
+        ctx.translate(-500, -20);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1000, 40);
+        ctx.restore();
+    }
+
+    function update() {
+        const now = performance.now();
+        const frequency = typeof lineFrequency === "undefined" ? 100 : lineFrequency;
+        const speedScale = typeof lineSpeed === "undefined" ? 1 : lineSpeed / 100;
+        const rightColor = typeof rightwardLineColor === "undefined" ? "#0676e0" : rightwardLineColor;
+        const leftColor = typeof leftwardLineColor === "undefined" ? "#c70ab7" : leftwardLineColor;
+        const intervalMs = defaultIntervalMs * 100 / frequency;
+        const elapsedMs = now - lastFrameMs;
+        lastFrameMs = now;
+        spawnProgress += elapsedMs / intervalMs;
+        motionTimeMs += elapsedMs * speedScale;
+
+        if (spawnProgress >= 1) {
+            const spawnsDue = Math.floor(spawnProgress);
+            spawnProgress -= spawnsDue;
+            const motionIntervalMs = intervalMs * speedScale;
+            const latestStart = motionTimeMs - spawnProgress * motionIntervalMs;
+            for (let i = Math.min(spawnsDue - 1, Math.floor(travelMs / motionIntervalMs)); i >= 0; i--) {
+                pairStarts.push(latestStart - i * motionIntervalMs);
+            }
+        }
+
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        while (pairStarts.length && motionTimeMs - pairStarts[0] >= travelMs) {
+            pairStarts.shift();
+        }
+        for (const start of pairStarts) {
+            const distance = 600 * (motionTimeMs - start) / travelMs;
+            drawLine(-49 + distance, rightColor);
+            drawLine(551 - distance, leftColor);
+        }
+
+        window.requestAnimationFrame(update);
+    }
+
+    window.requestAnimationFrame(update);
+</script>
