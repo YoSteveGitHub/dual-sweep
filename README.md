@@ -1,4 +1,4 @@
-# Dual Sweep
+# [Dual Sweep](https://github.com/YoSteveGitHub/dual-sweep)
 
 A satisfying and adjustable Lightscript effect that highlights your RGB with two customizable crossing lines.
 
